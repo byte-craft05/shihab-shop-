@@ -1,0 +1,13 @@
+{
+  "name": "Shihab Shop POS PRO",
+  "short_name": "Shihab POS",
+  "description": "দোকান ব্যবস্থাপনা ও বিক্রির হিসাব",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#10243a",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}

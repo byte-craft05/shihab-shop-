@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>Shihab Shop POS PRO</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--navy:#10243a;--blue:#1769aa;--bg:#f3f6fa;--ink:#182536;--muted:#65758b;--line:#dce4ed;--green:#168653;--red:#c33d46}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+header{background:var(--navy);color:white;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}header small{opacity:.8}
+main{max-width:1150px;margin:auto;padding:16px}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #14283b0a}
+.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}.stat span{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:23px;margin-top:6px}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tab,button{border:0;border-radius:9px;padding:10px 13px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}.tab{background:#e5edf6;color:var(--navy)}.tab.active{background:var(--navy);color:white}button.secondary{background:#e7edf4;color:var(--navy)}button.danger{background:var(--red)}button.green{background:var(--green)}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd6e2;border-radius:8px;font:inherit;background:white;color:var(--ink)}label{font-size:13px;color:var(--muted);display:block;margin:8px 0 5px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{background:#f5f8fb}.tablewrap{overflow:auto}
+h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.notice{padding:12px;border-radius:9px;background:#fff7df;color:#76550b;margin:10px 0}.good{background:#e7f7ee;color:#17633c}.bad{background:#ffeded;color:#922c34}
+#login{max-width:420px;margin:7vh auto}.right{display:flex;gap:8px;align-items:center}.pill{font-size:12px;padding:4px 8px;border-radius:20px;background:#e7f7ee;color:#17633c}
+@media(max-width:600px){main{padding:10px}header{padding:13px}header h1{font-size:17px}.panel{padding:12px}.stat strong{font-size:20px}}
+@media print{header,nav,.no-print,button{display:none!important}body{background:white}.panel,.stat{box-shadow:none;border:0}}
+</style>
+</head>
+<body>
+<header><div><h1>Shihab Shop POS PRO</h1><small>দোকান ব্যবস্থাপনা • Admin Panel</small></div><div class="right"><span id="who" class="muted"></span><button id="logout" class="secondary hidden">লগআউট</button></div></header>
+<main>
+<section id="login" class="panel">
+<h2>অ্যাডমিন লগইন</h2><p class="muted">Firebase Authentication-এর Email/Password দিয়ে প্রবেশ করুন।</p>
+<label>ইমেইল</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
+<label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড">
+<div class="actions"><button id="loginBtn">লগইন</button></div><p id="loginMsg" class="muted" aria-live="polite"></p>
+</section>
+<section id="app" class="hidden">
+<div id="configWarning" class="notice hidden">প্রথমে index.html-এর FIREBASE_CONFIG অংশে নিজের Firebase Web App Config বসান।</div>
+<div class="grid">
+<div class="stat"><span>আজকের বিক্রি</span><strong id="todaySales">৳০</strong></div>
+<div class="stat"><span>মোট বাকি</span><strong id="totalDue">৳০</strong></div>
+<div class="stat"><span>আজকের খরচ</span><strong id="todayExpense">৳০</strong></div>
+<div class="stat"><span>আজকের আনুমানিক লাভ</span><strong id="todayProfit">৳০</strong></div>
+</div>
+<nav class="no-print">
+<button class="tab active" data-tab="dashboard">ড্যাশবোর্ড</button>
+<button class="tab" data-tab="sale">বিক্রি</button>
+<button class="tab" data-tab="services">সেবা/দাম</button>
+<button class="tab" data-tab="customers">কাস্টমার</button>
+<button class="tab" data-tab="expenses">খরচ</button>
+<button class="tab" data-tab="due">বাকি আদায়</button>
+<button class="tab" data-tab="reports">রিপোর্ট</button>
+</nav>
+<section id="dashboard" class="tabpage panel"><h2>ড্যাশবোর্ড</h2><p class="muted">আপনার দোকানের হিসাব এক জায়গায়। ডেটা Firebase Realtime Database-এ সংরক্ষিত হবে।</p><div class="actions"><button class="secondary" id="refresh">ডেটা রিফ্রেশ</button><button class="secondary" onclick="window.print()">প্রিন্ট</button></div><div id="recentSales" class="tablewrap"></div></section>
+<section id="sale" class="tabpage panel hidden"><h2>নতুন বিক্রি</h2>
+<div class="formgrid"><div><label>কাস্টমারের নাম</label><input id="saleCustomer" placeholder="নাম (ঐচ্ছিক)"></div><div><label>মোবাইল</label><input id="salePhone" inputmode="tel" placeholder="মোবাইল (ঐচ্ছিক)"></div><div><label>সেবা/পণ্যের নাম</label><input id="saleItem" list="serviceList" placeholder="যেমন: অনলাইন আবেদন"><datalist id="serviceList"></datalist></div><div><label>পরিমাণ</label><input id="saleQty" type="number" min="1" value="1"></div><div><label>একক দাম (৳)</label><input id="salePrice" type="number" min="0" step="0.01"></div><div><label>পরিশোধ (৳)</label><input id="salePaid" type="number" min="0" step="0.01" value="0"></div></div>
+<div class="actions"><button id="saveSale">বিক্রি সংরক্ষণ</button><button class="secondary" id="fillPaid">পুরো টাকা পরিশোধ</button></div><p id="saleMsg" class="muted"></p></section>
+<section id="services" class="tabpage panel hidden"><h2>সেবা ও দাম</h2><div class="formgrid"><div><label>সেবার নাম</label><input id="serviceName"></div><div><label>দাম (৳)</label><input id="servicePrice" type="number" min="0" step="0.01"></div></div><div class="actions"><button id="saveService">সেবা যোগ করুন</button></div><div id="servicesTable" class="tablewrap"></div></section>
+<section id="customers" class="tabpage panel hidden"><h2>কাস্টমার</h2><div class="formgrid"><div><label>নাম</label><input id="customerName"></div><div><label>মোবাইল</label><input id="customerPhone" inputmode="tel"></div><div><label>ঠিকানা/নোট</label><input id="customerNote"></div></div><div class="actions"><button id="saveCustomer">কাস্টমার যোগ করুন</button></div><div id="customersTable" class="tablewrap"></div></section>
+<section id="expenses" class="tabpage panel hidden"><h2>দৈনিক খরচ</h2><div class="formgrid"><div><label>খরচের বিবরণ</label><input id="expenseTitle" placeholder="যেমন: ইন্টারনেট বিল"></div><div><label>টাকা (৳)</label><input id="expenseAmount" type="number" min="0" step="0.01"></div></div><div class="actions"><button id="saveExpense">খরচ সংরক্ষণ</button></div><div id="expensesTable" class="tablewrap"></div></section>
+<section id="due" class="tabpage panel hidden"><h2>বাকি আদায়</h2><p class="muted">বাকি বিক্রির তালিকা থেকে টাকা আদায় যোগ করুন।</p><div id="dueTable" class="tablewrap"></div></section>
+<section id="reports" class="tabpage panel hidden"><h2>রিপোর্ট</h2><div class="formgrid"><div><label>শুরুর তারিখ</label><input id="fromDate" type="date"></div><div><label>শেষ তারিখ</label><input id="toDate" type="date"></div></div><div class="actions"><button id="runReport">রিপোর্ট দেখুন</button><button class="secondary" id="exportCsv">CSV ডাউনলোড</button><button class="secondary" onclick="window.print()">প্রিন্ট / PDF</button></div><div id="reportOutput"></div></section>
+<p id="appMsg" class="muted"></p>
+</section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+// Firebase Console > Project settings > Your apps > shihab shop > Config থেকে নিজের মান বসান।
+const FIREBASE_CONFIG = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_AUTH_DOMAIN",
+  databaseURL: "PASTE_DATABASE_URL",
+  projectId: "PASTE_PROJECT_ID",
+  storageBucket: "PASTE_STORAGE_BUCKET",
+  messagingSenderId: "PASTE_MESSAGING_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+const $ = id => document.getElementById(id);
+const money = n => "৳" + Number(n||0).toLocaleString("bn-BD",{maximumFractionDigits:2});
+const today = () => new Date().toISOString().slice(0,10);
+let db, auth, cache = {services:{},sales:{},customers:{},expenses:{},due:{}};
+const configured = !Object.values(FIREBASE_CONFIG).some(v => String(v).startsWith("PASTE_"));
+if (!configured) $("configWarning").classList.remove("hidden");
+try { if(configured){firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.database();} } catch(e){console.error(e);}
+function msg(id,t,cls=""){const el=$(id);el.textContent=t;el.className=cls||"muted";}
+function rows(obj){return Object.entries(obj||{}).map(([id,v])=>({id,...v}));}
+function listen(path){db.ref(path).on("value",s=>{cache[path]=s.val()||{};render();},e=>msg("appMsg","ডেটা পড়া যায়নি: "+e.message,"bad"));}
+function render(){
+ const sales=rows(cache.sales), expenses=rows(cache.expenses), dues=rows(cache.due);
+ const daySales=sales.filter(x=>x.date===today()).reduce((a,x)=>a+Number(x.total||0),0);
+ const dayPaid=sales.filter(x=>x.date===today()).reduce((a,x)=>a+Number(x.paid||0),0);
+ const dayExp=expenses.filter(x=>x.date===today()).reduce((a,x)=>a+Number(x.amount||0),0);
+ const totalDue=dues.reduce((a,x)=>a+Math.max(0,Number(x.amount||0)-Number(x.paid||0)),0);
+ $("todaySales").textContent=money(daySales);$("totalDue").textContent=money(totalDue);$("todayExpense").textContent=money(dayExp);$("todayProfit").textContent=money(dayPaid-dayExp);
+ $("serviceList").innerHTML=rows(cache.services).map(s=>`<option value="${esc(s.name)}">`).join("");
+ $("servicesTable").innerHTML=table(["সেবা","দাম",""],rows(cache.services).map(s=>[esc(s.name),money(s.price),delBtn("services",s.id)]));
+ $("customersTable").innerHTML=table(["নাম","মোবাইল","নোট",""],rows(cache.customers).map(c=>[esc(c.name),esc(c.phone),esc(c.note),delBtn("customers",c.id)]));
+ $("expensesTable").innerHTML=table(["তারিখ","বিবরণ","টাকা",""],expenses.slice().reverse().map(e=>[e.date,esc(e.title),money(e.amount),delBtn("expenses",e.id)]));
+ $("dueTable").innerHTML=table(["তারিখ","কাস্টমার","মোবাইল","মোট বাকি","আদায়","অবশিষ্ট",""],dues.filter(d=>Number(d.amount)>Number(d.paid||0)).map(d=>[d.date,esc(d.customer||""),esc(d.phone||""),money(d.amount),money(d.paid),money(d.amount-d.paid),`<button class="green" onclick="collectDue('${d.id}')">আদায়</button>`]));
+ $("recentSales").innerHTML=table(["তারিখ","কাস্টমার","বিবরণ","মোট","পরিশোধ","বাকি",""],sales.slice().reverse().slice(0,12).map(s=>[s.date,esc(s.customer||""),esc(s.item),money(s.total),money(s.paid),money(s.total-s.paid),`<button class="secondary" onclick="receipt('${s.id}')">রসিদ</button>`]));
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function table(head,body){return `<div class="tablewrap"><table><thead><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${body.length?body.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${head.length}" class="muted">এখনো কোনো তথ্য নেই</td></tr>`}</tbody></table></div>`;}
+function delBtn(path,id){return `<button class="danger" onclick="removeRecord('${path}','${id}')">মুছুন</button>`;}
+async function add(path,value){await db.ref(path).push(value);}
+window.removeRecord=async(path,id)=>{if(confirm("এই তথ্যটি মুছবেন?"))await db.ref(path+"/"+id).remove();};
+window.collectDue=async id=>{const snap=await db.ref("due/"+id).get();const d=snap.val();if(!d)return;const remain=Number(d.amount)-Number(d.paid||0);const val=prompt("কত টাকা আদায় হলো? অবশিষ্ট "+money(remain),remain);if(val===null)return;const n=Number(val);if(!Number.isFinite(n)||n<=0||n>remain){alert("সঠিক পরিমাণ লিখুন");return;}await db.ref("due/"+id+"/paid").set(Number(d.paid||0)+n);};
+window.receipt=id=>{const s=cache.sales[id];if(!s)return;const w=window.open("","_blank");w.document.write(`<html lang="bn"><meta charset="utf-8"><title>বিক্রির রসিদ</title><body style="font-family:system-ui;padding:24px"><h2>Shihab Shop POS PRO</h2><p>তারিখ: ${esc(s.date)}</p><hr><p>কাস্টমার: ${esc(s.customer||"নেই")}</p><p>বিবরণ: ${esc(s.item)}</p><p>পরিমাণ: ${s.qty}</p><p>মোট: ${money(s.total)}</p><p>পরিশোধ: ${money(s.paid)}</p><p>বাকি: ${money(s.total-s.paid)}</p><hr><p>ধন্যবাদ</p><script>window.print()<\/script></body></html>`);w.document.close();};
+$("loginBtn").onclick=async()=>{if(!auth){msg("loginMsg","Firebase Config বসানো হয়নি।","bad");return;}try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);msg("loginMsg","লগইন হচ্ছে...");}catch(e){msg("loginMsg","লগইন হয়নি: "+e.message,"bad");}};
+$("logout").onclick=()=>auth.signOut();
+if(auth)auth.onAuthStateChanged(user=>{if(user){$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("who").textContent=user.email||"Admin";["services","sales","customers","expenses","due"].forEach(listen);}else{$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden");$("who").textContent="";}});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpage").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));});
+$("saveService").onclick=async()=>{const name=$("serviceName").value.trim(),price=Number($("servicePrice").value);if(!name||price<0||!Number.isFinite(price))return alert("সেবার নাম ও সঠিক দাম দিন");await add("services",{name,price,createdAt:Date.now()});$("serviceName").value="";$("servicePrice").value="";};
+$("saveCustomer").onclick=async()=>{const name=$("customerName").value.trim();if(!name)return alert("কাস্টমারের নাম দিন");await add("customers",{name,phone:$("customerPhone").value.trim(),note:$("customerNote").value.trim(),createdAt:Date.now()});["customerName","customerPhone","customerNote"].forEach(x=>$(x).value="");};
+$("saveExpense").onclick=async()=>{const title=$("expenseTitle").value.trim(),amount=Number($("expenseAmount").value);if(!title||amount<=0)return alert("বিবরণ ও সঠিক টাকা দিন");await add("expenses",{title,amount,date:today(),createdAt:Date.now()});$("expenseTitle").value="";$("expenseAmount").value="";};
+$("fillPaid").onclick=()=>{$("salePaid").value=Number($("saleQty").value||0)*Number($("salePrice").value||0);};
+$("saleItem").onchange=()=>{const s=rows(cache.services).find(x=>x.name===$("saleItem").value);if(s)$("salePrice").value=s.price;};
+$("saveSale").onclick=async()=>{const qty=Number($("saleQty").value),price=Number($("salePrice").value),total=qty*price,paid=Number($("salePaid").value);if(qty<=0||price<0||paid<0||paid>total||!$("saleItem").value.trim())return msg("saleMsg","সেবার নাম, পরিমাণ, দাম ও পরিশোধের পরিমাণ ঠিক করুন।","bad");const sale={customer:$("saleCustomer").value.trim(),phone:$("salePhone").value.trim(),item:$("saleItem").value.trim(),qty,price,total,paid,date:today(),createdAt:Date.now()};const ref=db.ref("sales").push();await ref.set(sale);if(total>paid)await db.ref("due").push({saleId:ref.key,customer:sale.customer,phone:sale.phone,amount:total-paid,paid:0,date:today()});msg("saleMsg","বিক্রি সংরক্ষণ হয়েছে।");["saleCustomer","salePhone","saleItem","salePrice"].forEach(x=>$(x).value="");$("saleQty").value=1;$("salePaid").value=0;};
+$("refresh").onclick=()=>["services","sales","customers","expenses","due"].forEach(p=>db.ref(p).once("value",s=>{cache[p]=s.val()||{};render();}));
+$("runReport").onclick=()=>{const a=$("fromDate").value||"0000-00-00",b=$("toDate").value||"9999-99-99";const ss=rows(cache.sales).filter(x=>x.date>=a&&x.date<=b),ee=rows(cache.expenses).filter(x=>x.date>=a&&x.date<=b);const total=ss.reduce((v,x)=>v+Number(x.total),0),paid=ss.reduce((v,x)=>v+Number(x.paid),0),exp=ee.reduce((v,x)=>v+Number(x.amount),0);$("reportOutput").innerHTML=`<div class="grid"><div class="stat"><span>মোট বিক্রি</span><strong>${money(total)}</strong></div><div class="stat"><span>আদায়</span><strong>${money(paid)}</strong></div><div class="stat"><span>খরচ</span><strong>${money(exp)}</strong></div><div class="stat"><span>আদায় থেকে খরচ বাদ</span><strong>${money(paid-exp)}</strong></div></div>`;};
+$("exportCsv").onclick=()=>{const ss=rows(cache.sales);const csv=["তারিখ,কাস্টমার,বিবরণ,মোট,পরিশোধ,বাকি",...ss.map(s=>[s.date,s.customer,s.item,s.total,s.paid,s.total-s.paid].map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(","))].join("\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="shihab-shop-sales.csv";a.click();URL.revokeObjectURL(a.href);};
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(console.warn));
+</script>
+</body></html>
